@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 136" fill="none">
+  <defs>
+    <linearGradient id="surface" x1="30" y1="18" x2="99" y2="78" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#60A5FA"/>
+      <stop offset="1" stop-color="#2563EB"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#2563EB"/>
+      <stop offset=".47" stop-color="#3B82F6"/>
+      <stop offset=".54" stop-color="#1D4ED8"/>
+      <stop offset="1" stop-color="#1941BF"/>
+    </linearGradient>
+    <filter id="shadow" x="-40%" y="-40%" width="180%" height="200%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#1E40AF" flood-opacity=".18"/>
+    </filter>
+    <path id="side" d="M10 41v9q0 5 8 9l48 24q12 6 24 0l48-24q8-4 8-9v-9Z"/>
+    <path id="face" d="M66 10q12-6 24 0l48 24q16 8 0 16L90 74q-12 6-24 0L18 50Q2 42 18 34Z"/>
+  </defs>
+  <g filter="url(#shadow)">
+    <g transform="translate(0 36)">
+      <use href="#side" fill="#93C5FD"/>
+      <use href="#face" fill="#DBEAFE" stroke="#EFF6FF"/>
+    </g>
+    <g transform="translate(0 18)">
+      <use href="#side" fill="#60A5FA"/>
+      <use href="#face" fill="#93C5FD" stroke="#BFDBFE"/>
+    </g>
+    <use href="#side" fill="url(#edge)"/>
+    <use href="#face" fill="url(#surface)" stroke="#60A5FA"/>
+    <g transform="matrix(.88 .44 -.88 .44 78 19)" stroke="#fff" stroke-width="4.5">
+      <rect width="52" height="52" rx="6"/>
+      <path d="M0 17h52M0 34h52M18 17v35M35 17v35"/>
+    </g>
+  </g>
+  <g filter="url(#shadow)">
+    <circle cx="125" cy="96" r="24" fill="white"/>
+    <path d="m114 96 7 7 15-16" stroke="#2563EB" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

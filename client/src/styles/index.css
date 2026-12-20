@@ -1,0 +1,90 @@
+@import "tailwindcss";
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+@theme {
+  --font-sans: "Inter Variable", Inter, system-ui, sans-serif;
+  --color-primary: #2563eb;
+  --color-secondary: #0f172a;
+  --color-background: #f8fafc;
+  --color-surface: #ffffff;
+  --color-success: #16a34a;
+  --color-warning: #d97706;
+  --color-sidebar: #fff;
+  --color-active: #eff6ff;
+  --color-accent: #2563eb;
+  --color-button: #2563eb;
+  --color-error: #dc2626;
+  --color-text-primary: #0f172a;
+  --color-text-secondary: #53657d;
+  --color-border: #e2e8f0;
+  --shadow-card: 0 12px 36px -12px rgb(15 23 42 / 0.1), 0 2px 5px rgb(15 23 42 / 0.03);
+}
+
+@layer base {
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --color-background: #0f172a;
+    --color-sidebar: #111827;
+    --color-surface: #1e293b;
+    --color-text-primary: #f8fafc;
+    --color-text-secondary: #aabbd2;
+    --color-error: #fda4af;
+    --color-primary: #3b82f6;
+    --color-border: #334155;
+    --color-active: #192f50;
+    --color-accent: #93c5fd;
+  }
+
+  body:has(dialog[open]) { overflow: hidden; }
+  button, a { transition: color 180ms, background-color 180ms, border-color 180ms; }
+  body {
+    @apply bg-background font-sans text-text-primary antialiased;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-4 outline-primary;
+  }
+
+  button:enabled {
+    cursor: pointer;
+  }
+  button:disabled { cursor: not-allowed; }
+  :where(button, a) > svg { flex-shrink: 0; }
+}
+
+@layer components {
+  .field { @apply min-h-10 min-w-0 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-text-primary; }
+  .table-frame { @apply max-h-[60vh] overflow-auto rounded-xl border border-border; }
+  .table-frame th { @apply sticky top-0 z-10 bg-background px-4 py-3 text-left text-sm font-semibold; }
+  .table-frame td { @apply border-t border-border px-4 py-3 text-sm; }
+  .table-frame tr:nth-child(even) { @apply bg-background/70; }
+  .table-frame tbody tr:is(:hover, :focus-within) { @apply bg-active; }
+  .table-frame { font-variant-numeric: tabular-nums; }
+  .quiet:disabled, .icon-button:disabled { opacity: .55; }
+  .panel-title { @apply text-lg font-semibold tracking-tight; }
+  .metric-grid { @apply grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4 xl:gap-5; }
+  .dashboard-row { @apply grid gap-4 lg:grid-cols-[minmax(0,1.85fr)_minmax(310px,1fr)] xl:gap-5; }
+  .panel { @apply rounded-xl border border-border bg-surface shadow-xs; }
+  .action {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-button px-4 py-2 text-sm font-semibold text-white shadow-xs hover:bg-blue-700 disabled:opacity-60;
+  }
+  .quiet { @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium hover:bg-active; }
+  .icon-button {
+    @apply inline-grid size-10 shrink-0 place-items-center rounded-lg text-slate-600 hover:bg-active hover:text-accent dark:text-slate-300;
+  }
+  .muted { @apply text-slate-600 dark:text-slate-300; }
+}
+
+.drawer { animation: slide-in 180ms ease-out; }
+@keyframes slide-in { from { transform: translateX(-100%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0s !important; animation: none !important; }
+}
+
+.brand-grid {
+  background-image: radial-gradient(#c6d7f4 1px, transparent 1.5px);
+  background-size: 16px 16px;
+  background-position: center;
+  mask-image: radial-gradient(ellipse closest-side, black 12%, transparent 98%);
+}
