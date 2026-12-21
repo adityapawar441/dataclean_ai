@@ -1,8 +1,8 @@
 import { operation, transform } from '../src/services/cleaning/operations.js'
 
-function apply(names, records, op) {
+function apply(names, records, op, options) {
   const table = { names, rows: records.map(cells => ({ cells })), bytes: 0, sources: names.map((_, i) => i) }
-  transform(table, operation.parse(op), 1024 ** 2)
+  transform(table, operation.parse(op), 1024 ** 2, options)
   return table.rows.map(row => row.cells)
 }
 
@@ -64,4 +64,14 @@ it('rejects unusable fill values and unsupported operations', () => {
   expect(() => apply(['name'], [['Alex']], {type:'removeColumns', columns:[1]})).toThrow()
   expect(() => apply(['age'], [['12']], {type:'case', mode:'upper', columns:[1]})).toThrow()
   expect(() => apply(['age'], [['12']], {type:'fill', method:'mode', columns:[0]})).toThrow()
+})
+
+it('does not use invalid values when filling or profiling typed columns', () => {
+  const fill = { type: 'fill', columns: [1], method: 'mode' }
+  expect(apply(['email'], [['bad'], ['bad'], ['a@b.co'], ['']], fill).at(-1)).toEqual(['a@b.co'])
+  expect(() => apply(['email'], [['bad'], ['']], fill)).toThrow('No valid populated values')
+  expect(apply(['email'], [['bad'], ['']], fill, { validateCandidates: false }).at(-1)).toEqual(['bad'])
+  const rows = ['1', '2', '3', '4', '100', '9e8', ''].map(value => [value])
+  // The column is explicitly numeric and accepts exponent notation when inferred as decimal.
+  expect(apply(['amount'], rows, { ...fill, method: 'median' }).at(-1)).toEqual(['3.5'])
 })

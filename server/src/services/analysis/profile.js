@@ -1,4 +1,4 @@
-import { formatFor, isNumericColumn, missing, numeric } from './rules.js'
+import { formatFor, invalid, isNumericColumn, missing } from './rules.js'
 
 function quantile(sorted, fraction) {
   const offset = (sorted.length - 1) * fraction
@@ -29,6 +29,7 @@ export function fences(sorted) {
 export function profiler(name, type) {
   const format = formatFor(name, type)
   const isNumber = isNumericColumn(format, type)
+  const isValidNumber = text => isNumber && !invalid(text, { format, type })
   const counts = new Map(), casing = new Map()
   const values = []
   let blanks = 0, low = -Infinity, high = Infinity
@@ -37,7 +38,7 @@ export function profiler(name, type) {
     if (missing(raw)) { blanks++; return }
     const text = raw.trim()
     counts.set(text, (counts.get(text) || 0) + 1)
-    if (isNumber && numeric(text)) values.push(Number(text))
+    if (isValidNumber(text)) values.push(Number(text))
   }
 
   function finish(rows) {
@@ -66,6 +67,6 @@ export function profiler(name, type) {
   return {
     format, type, observe, finish,
     inconsistent: text => (casing.get(text.toLowerCase()) ?? text) !== text,
-    outlier: text => isNumber && numeric(text) && (Number(text) < low || Number(text) > high),
+    outlier: text => isValidNumber(text) && (Number(text) < low || Number(text) > high),
   }
 }

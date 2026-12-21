@@ -69,9 +69,11 @@ export async function history(req,res) {
     return String(v.familyId || v.sourceId || v._id) === family
   })
   const match = {userId:req.user._id, datasetId:item._id, status:'completed', _id:{ $ne:item.processingId } }
-  const total = await Analysis.countDocuments(match)
-  const runs = await Analysis.find(match).select('updatedAt qualityScore grade errorCount warnings issueSummary breakdown')
-    .sort({updatedAt:-1,_id:-1}).skip((current-1)*10).limit(10).lean()
+  const [total, runs] = await Promise.all([
+    Analysis.countDocuments(match),
+    Analysis.find(match).select('updatedAt qualityScore grade errorCount warnings issueSummary breakdown')
+      .sort({updatedAt:-1,_id:-1}).skip((current-1)*10).limit(10).lean(),
+  ])
   ok(res,{ name:item.originalName, versions, operations:item.operations || [], current:item.analysisId,
     runs:{ items:runs, total, pages:Math.ceil(total/10), limit:10, page:current } })
 }

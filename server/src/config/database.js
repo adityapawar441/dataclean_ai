@@ -3,7 +3,7 @@ import mongoose from 'mongoose'
 export async function connectDatabase(uri) {
   if (!uri) return
 
-  await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 })
+  await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000, family: 4 })
 }
 
 export function getDatabaseStatus() {

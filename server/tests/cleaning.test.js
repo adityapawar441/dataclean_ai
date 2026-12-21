@@ -34,11 +34,12 @@ beforeAll(async () => {
   owner = await register('one@example.com')
   other = await register('two@example.com')
 }, 120000)
-beforeEach(async () => {
+async function upload(data) {
   const res = await request(app).post(base + '/upload').set(csrf).set('Cookie', owner)
-    .attach('file', Buffer.from(csv), 'people.csv').expect(201)
-  id = res.body.data._id
-})
+    .attach('file', Buffer.from(data), 'people.csv').expect(201)
+  return res.body.data._id
+}
+beforeEach(async () => { id = await upload(csv) })
 afterAll(async () => {
   await disconnectDatabase()
   await mongo?.stop()
@@ -79,6 +80,21 @@ it('restores history, discards branched redo and resets without modifying the so
   const reset = (await post('reset', 5).expect(200)).body.data
   expect(reset.history).toEqual([])
   expect(reset.rows).toEqual(initial.rows)
+})
+
+it('replays a validated mode fill from MongoDB and preserves legacy draft behavior', async () => {
+  id = await upload('name,email\nAda,broken\nBen,broken\nCal,cal@example.org\nDee,')
+  const operation = { type: 'fill', columns: [2], method: 'mode' }
+  const filledEmail = response => response.body.data.rows[3].cells[1]
+
+  expect(filledEmail(await post('apply', 0, operation).expect(200))).toBe('cal@example.org')
+  expect(filledEmail(await preview().expect(200))).toBe('cal@example.org')
+  expect(filledEmail(await post('undo', 1).expect(200))).toBe('')
+  expect(filledEmail(await post('redo', 2).expect(200))).toBe('cal@example.org')
+
+  const legacy = await Dataset.updateOne({ _id: id }, { $unset: { 'cleaning.steps.0.validateCandidates': 1 } })
+  expect(legacy.modifiedCount).toBe(1)
+  expect(filledEmail(await preview().expect(200))).toBe('broken')
 })
 
 it('saves a standalone scored version and keeps raw bytes and the original analysis', async () => {

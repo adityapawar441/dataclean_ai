@@ -1,0 +1,65 @@
+# Dependencies and npm state
+node_modules/
+.npm/
+.npm-cache/
+.vercel/
+.railway/
+*.tsbuildinfo
+
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+*.local
+*.pem
+*.key
+.npmrc
+.aws/
+.credentials/
+credentials*.json
+service-account*.json
+
+# Uploaded data and generated reports (keep server/src/services/reports/)
+uploads/
+datasets/
+*.csv
+!server/tests/fixtures/clean.csv
+!server/tests/fixtures/dirty.csv
+!server/tests/fixtures/duplicate.csv
+!server/tests/fixtures/missing.csv
+!server/tests/fixtures/invalid.csv
+!server/tests/fixtures/outlier.csv
+*.removing
+.dataclean/
+/reports/
+/server/reports/
+generated-reports/
+*.pdf
+
+# Build and test output
+dist/
+build/
+.vite/
+.cache/
+coverage/
+.nyc_output/
+test-results/
+playwright-report/
+
+# Logs and temporary files
+logs/
+*.log
+*.pid
+tmp/
+temp/
+*.tmp
+*.temp
+*.swp
+*~
+
+# OS and editor state
+.DS_Store
+Thumbs.db
+Desktop.ini
+.vscode/
+.idea/

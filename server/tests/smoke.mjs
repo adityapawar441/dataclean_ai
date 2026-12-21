@@ -1,7 +1,7 @@
 // Optional browser check. Run from the repository root with a VITE_API_URL=/api build.
 import { createRequire } from 'node:module'
 import { randomUUID } from 'node:crypto'
-import { mkdtemp, rm, readFile } from 'node:fs/promises'
+import { mkdir, mkdtemp, rm, readFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import assert from 'node:assert/strict'
@@ -11,7 +11,8 @@ import { startTestDatabase } from './testDatabase.js'
 const { chromium } = createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH || 'playwright')
 process.env.NODE_ENV = 'test'
 await import('./setup.js')
-const origin = process.env.CLIENT_URL = 'http://127.0.0.1:5174'
+const port = Number(process.env.BROWSER_TEST_PORT || 5174)
+const origin = process.env.CLIENT_URL = 'http://127.0.0.1:' + port
 const { default: app } = await import('../src/app.js')
 const { default: Dataset } = await import('../src/models/Dataset.js')
 const { config } = await import('../src/config/env.js')
@@ -26,7 +27,7 @@ try {
   web.use((req,res,next) => req.path.startsWith('/api/') ? app(req,res) : next())
   web.use(express.static('client/dist'))
   web.get('/{*path}',(req,res)=>res.sendFile(resolve('client/dist/index.html')))
-  server = web.listen(5174,'127.0.0.1')
+  server = web.listen(port,'127.0.0.1')
   await new Promise((ok,fail)=>server.once('listening',ok).once('error',fail))
   browser = await chromium.launch()
   const context = await browser.newContext({viewport:{width:1280,height:900}, reducedMotion:'reduce'})
@@ -77,7 +78,17 @@ try {
   await page.getByLabel('Date range').selectOption('7d')
   await page.waitForLoadState('networkidle')
   await go('/upload')
+  await page.setInputFiles('input[type=file]', {
+    name: 'Malformed.csv', mimeType: 'text/csv', buffer: Buffer.from('Name,Email\nAda'),
+  })
+  await page.getByRole('alert').filter({ hasText: 'Expected 2.' }).waitFor()
+  assert.equal(await button('Upload Dataset').count(), 0)
   const csv = await readFile('server/tests/fixtures/dirty.csv')
+  for (const name of ['a'.repeat(252) + '.csv', 'line\nbreak.csv']) {
+    await page.setInputFiles('input[type=file]', { name, mimeType: 'text/csv', buffer: csv })
+    await page.getByRole('alert').filter({ hasText: 'Invalid CSV filename.' }).waitFor()
+    assert.equal(await button('Upload Dataset').count(), 0)
+  }
   await page.setInputFiles('input[type=file]',{name:'Orders.csv',mimeType:'text/csv',buffer:csv})
   await click('Upload Dataset')
   await page.waitForURL('**/datasets/*')
@@ -132,6 +143,7 @@ try {
   await page.getByLabel('Filter by kind').selectOption('cleaned')
   await page.locator('main li').first().waitFor()
   assert.equal(await page.locator('main li').count(),1)
+  if (process.env.CAPTURE) await mkdir('docs/screenshots', { recursive: true })
   for (const [path,name,width,mode] of [
     ['/dashboard','dashboard',1440,'light'],['/analysis/'+id,'quality',1280,'dark'],
     ['/cleaning/'+id,'cleaning',1280,'light'],[comparison,'comparison',768,'light'],

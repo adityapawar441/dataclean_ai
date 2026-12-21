@@ -1,0 +1,17 @@
+node_modules
+client/node_modules
+server/node_modules
+.git
+.vercel
+.railway
+.env
+**/.env
+**/.env.*
+!**/.env.example
+dist
+client/dist
+coverage
+docs
+*.log
+*.csv
+*.pdf

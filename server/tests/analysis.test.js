@@ -1,6 +1,14 @@
 import { analyze } from '../src/services/analysis/engine.js'
+import { profiler } from '../src/services/analysis/profile.js'
 import { invalid, missing } from '../src/services/analysis/rules.js'
 import { columnSampler } from '../src/services/inferColumns.js'
+
+it('profiles only valid values for the inferred numeric type', () => {
+  const column = profiler('quantity', 'Integer')
+  for (const value of ['1', '2', '3', '4', '500.5', 'N/A']) column.observe(value)
+  expect(column.finish(6)).toMatchObject({ max: 4, mean: 2.5, median: 2.5, missingCount: 1 })
+  expect(column.outlier('500.5')).toBe(false)
+})
 
 async function run(names, types, rows) {
   const issues = []

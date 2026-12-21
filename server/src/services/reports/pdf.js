@@ -15,6 +15,8 @@ const labels = {
 const pct = n => n == null ? 'N/A' : n + '%'
 const num = n => n == null ? 'N/A' : n.toLocaleString('en-US', { maximumSignificantDigits: 8 })
 const points = n => n == null ? 'N/A' : (n > 0 ? '+' : '') + n + ' pp'
+const countChange = (reduction, decrease) => reduction > 0 ? num(reduction) + ' ' + decrease :
+  reduction < 0 ? num(-reduction) + ' more' : '0'
 // Built-in PDF fonts are Latin-1. Keep other code points identifiable.
 const printable = s => String(s).replace(/\s+/gu, ' ').replace(/[^\x20-\x7e\xa0-\xff]/gu,
   c => '[U+' + c.codePointAt(0).toString(16).toUpperCase() + ']')
@@ -105,8 +107,8 @@ export function generatePdf(item, run, date, comparison, diagnostics = []) {
       ['Quality', pct(before.qualityScore), pct(info.qualityScore), points(delta.improvement)],
       ['Records',num(before.rows),num(info.rows),num(info.rows-before.rows)],
       ['Columns',num(before.columns),num(info.columns),num(info.columns-before.columns)],
-      ['Missing cells',num(before.issueSummary.missingValues),num(counts.missingValues),num(delta.missingResolved)+' resolved'],
-      ['Duplicates',num(before.issueSummary.duplicateRows),num(counts.duplicateRows),num(delta.duplicateReduction)+' fewer'],
+      ['Missing cells',num(before.issueSummary.missingValues),num(counts.missingValues),countChange(delta.missingResolved, 'resolved')],
+      ['Duplicates',num(before.issueSummary.duplicateRows),num(counts.duplicateRows),countChange(delta.duplicateReduction, 'fewer')],
       ...['validity','consistency'].map(k => [k[0].toUpperCase()+k.slice(1),pct(before.breakdown?.[k]?.score),
         pct(info.breakdown?.[k]?.score),points(delta[k])]),
     ])

@@ -1,0 +1,36 @@
+{
+  "name": "dataclean",
+  "version": "0.1.0",
+  "private": true,
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "install:all": "npm install",
+    "dev": "concurrently --kill-others --names api,web --prefix-colors cyan,blue \"npm run server\" \"npm run client\"",
+    "client": "npm run dev --workspace client",
+    "server": "npm run dev --workspace server",
+    "build": "npm run build --workspace client",
+    "lint": "eslint client server shared eslint.config.mjs --max-warnings=0",
+    "test": "npm test --workspace server",
+    "test:browser": "cross-env VITE_API_URL=/api npm run build && node server/tests/smoke.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.39.5",
+    "concurrently": "^9.2.1",
+    "eslint": "^9.39.5",
+    "eslint-plugin-react": "^7.37.5",
+    "globals": "^16.5.0",
+    "playwright": "^1.66.1"
+  },
+  "overrides": {
+    "glob": "^14.0.9",
+    "test-exclude": {
+      "minimatch": "^11.0.19"
+    }
+  }
+}

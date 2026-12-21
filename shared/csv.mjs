@@ -1,11 +1,22 @@
 import Papa from 'papaparse'
 
 export class CsvError extends Error {
-  constructor(message) {
+  constructor(message, status = 400) {
     super(message)
-    this.status = 400
+    this.status = status
   }
 }
+
+export function validateCsvFilename(name) {
+  if (name.length > 255 || /[\\/:\p{Cc}]/u.test(name)) throw new CsvError('Invalid CSV filename.')
+  if (!/^.+\.csv$/i.test(name)) {
+    throw new CsvError('Choose a file with a .csv extension.', 415)
+  }
+}
+
+// Tabs and line endings are valid inside quoted cells.
+// eslint-disable-next-line no-control-regex
+export const hasUnsupportedControls = text => /[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text)
 
 function detectDelimiter(header) {
   const counts = new Map([[',', 0], [';', 0], ['\t', 0]])
@@ -82,7 +93,7 @@ export async function readCsv(chunks, limits, onRow, signal) {
   for await (const bytes of chunks) {
     signal?.throwIfAborted()
     const text = decode(bytes)
-    if (/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(text)) {
+    if (hasUnsupportedControls(text)) {
       throw new CsvError('Binary content is not allowed. Choose a UTF-8 CSV file.')
     }
     let start = 0
@@ -90,9 +101,9 @@ export async function readCsv(chunks, limits, onRow, signal) {
       if (text[i] === '"') quoted = !quoted
       if (record.length + i - start > 65536) throw new CsvError('A CSV record exceeds 65,536 characters.')
       if (!quoted && (text[i] === '\n' || text[i] === '\r')) {
-        const result = accept(record + text.slice(start, i))
+        let result = accept(record + text.slice(start, i))
+        if (result?.then) result = await result
         if (result === false) return
-        if (result?.then) await result
         start = i + 1
         record = ''
       }
@@ -103,7 +114,7 @@ export async function readCsv(chunks, limits, onRow, signal) {
   record += decode()
   if (record.length > 65536) throw new CsvError('A CSV record exceeds 65,536 characters.')
   if (quoted) throw new CsvError('Unclosed quoted field. Check your CSV quotation marks.')
-  await accept(record)
+  if (await accept(record) === false) return
   if (!columnNames) throw new CsvError('The CSV file is empty.')
   if (!rowCount) throw new CsvError('The file contains only headers. Include at least one data row.')
   return { delimiter, columnNames, columnCount: columnNames.length, rowCount, previewRows }

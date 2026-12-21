@@ -12,6 +12,8 @@ import datasetRoutes from './routes/datasetRoutes.js'
 
 const app = express()
 
+if (config.environment === 'production') app.set('trust proxy', 1)
+
 if (config.environment === 'development') app.use(requestLogger)
 
 app.use(helmet())

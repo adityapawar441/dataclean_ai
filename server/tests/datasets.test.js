@@ -108,6 +108,7 @@ it('blocks unauthenticated uploads, missing files, extra files and invalid IDs',
 it.each([
   ['empty', '', 400],
   ['unsupported extension', csv, 415, 'test.txt'],
+  ['overlong filename', csv, 400, 'a'.repeat(252) + '.csv'],
   ['renamed PDF', '%PDF-1.7\ncontents', 400],
   ['headers only', 'a,b\n', 400],
   ['empty header', 'a,,b\n1,2,3', 400],

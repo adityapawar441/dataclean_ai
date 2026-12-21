@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Download, Upload } from 'lucide-react'
 import toast from 'react-hot-toast'
-import { CsvError, readCsv } from '../../../shared/csv.mjs'
+import { CsvError, readCsv, validateCsvFilename } from '../../../shared/csv.mjs'
 import PageHeader from '../components/common/PageHeader'
 import { SectionResult } from '../components/dashboard/DashboardSkeleton'
 import FileDropzone from '../components/dataset/FileDropzone'
@@ -43,7 +43,7 @@ function ImportForm({ limits }) {
     setSelection(null)
     setError('')
     if (files.length !== 1) return setError('Choose one CSV file at a time.')
-    if (!/\.csv$/i.test(file.name)) return setError('Choose a file with a .csv extension.')
+    try { validateCsvFilename(file.name) } catch (err) { return setError(err.message) }
     if (!file.size) return setError('The CSV file is empty.')
     if (file.size > limits.maxFileSizeMB * 1024 ** 2) return setError('Choose a CSV up to ' + limits.maxFileSizeMB + ' MB.')
     const { signal } = active.current = new AbortController()
@@ -93,7 +93,7 @@ function ImportForm({ limits }) {
         </div> : !selection ? <FileDropzone {...{ select, browse, limits }} /> : <>
           <SelectedFileCard {...selection} browse={browse} busy={progress !== null}
             remove={() => { cancel(); setSelection(null) }} />
-          <h2 className="panel-title">Preview · First {metadata.previewRows.length} records</h2>
+          <h2 className="panel-title">Preview · {metadata.previewRows.length} of {number(metadata.rowCount)} records</h2>
           <CSVPreviewTable names={metadata.columnNames}
             rows={metadata.previewRows.map((cells, i) => ({ index: i + 1, cells }))} />
           {progress !== null ? <UploadProgress progress={progress} cancel={cancel} /> :

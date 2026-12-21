@@ -1,11 +1,12 @@
 import { z } from 'zod'
+import { hasUnsupportedControls } from '../../../../shared/csv.mjs'
 import { ApiError } from '../../middleware/errorHandler.js'
 import { columnSampler } from '../inferColumns.js'
 import { formatFor, isNumericColumn, missing, numeric, invalid } from '../analysis/rules.js'
 import { statistics, fences } from '../analysis/profile.js'
 
 const index = z.number().int().positive()
-const text = z.string().max(65536).refine(value => value.isWellFormed() && !/[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]/.test(value))
+const text = z.string().max(65536).refine(value => value.isWellFormed() && !hasUnsupportedControls(value))
 const columns = z.array(index).min(1).max(200)
 const spec = (type, fields = {}) => z.strictObject({ type: z.literal(type), ...fields })
 export const operation = z.discriminatedUnion('type', [
@@ -56,9 +57,10 @@ function convert(value, target) {
   return value
 }
 
-function rewrite(op, table, i, type, remove) {
+function rewrite(op, table, i, type, remove, validateCandidates) {
   const name = table.names[i], format = formatFor(name, type)
   const values = () => table.rows.map(r => r.cells[i].trim()).filter(v => !missing(v))
+  const valid = value => !invalid(value, { type, format })
   const compatible = condition => check(condition, 'Incompatible operation for ' + name + ' (' + type + ').')
   if (op.type === 'replace') return v => v === op.from ? op.value : v
   if (op.type === 'trim') return v => v.trim().replace(/[ \t]{2,}/g, ' ')
@@ -78,7 +80,7 @@ function rewrite(op, table, i, type, remove) {
   }
   if (op.type === 'outliers' || ['mean', 'median'].includes(op.method)) {
     compatible(isNumericColumn(format, type))
-    const numbers = values().filter(numeric).map(Number)
+    const numbers = values().filter(validateCandidates ? valid : numeric).map(Number)
     check(numbers.length, 'No numeric values available in ' + name + '.')
     const stats = statistics(numbers)
     if (op.type === 'fill') {
@@ -98,19 +100,21 @@ function rewrite(op, table, i, type, remove) {
   let fill = op.value
   if (op.method === 'mode') {
     const counts = new Map()
-    for (const v of values()) counts.set(v, (counts.get(v) || 0) + 1)
+    for (const v of values()) {
+      if (!validateCandidates || valid(v)) counts.set(v, (counts.get(v) || 0) + 1)
+    }
     let best = 0
     for (const [v, count] of counts) if (count > best) { fill = v; best = count }
-    check(best, 'No populated values for mode.')
+    check(best, 'No valid populated values for mode.')
   } else {
     check(fill != null && !missing(fill), 'Enter a non-missing fill value.')
-    compatible(!invalid(fill.trim(), { type, format }))
+    compatible(valid(fill.trim()))
   }
   return v => missing(v) ? fill : v
 }
 
 // Positions are one-based within the revision the user viewed.
-export function transform(table, op, byteLimit) {
+export function transform(table, op, byteLimit, { validateCandidates = true } = {}) {
   const { rows, names } = table
   const selected = new Set((op.columns || (op.column ? [op.column] : [])).map(n => n - 1))
   for (const i of selected) check(i < names.length, 'Column no longer exists.')
@@ -155,7 +159,7 @@ export function transform(table, op, byteLimit) {
   } else {
     const types = infer(table)
     for (const i of selected) {
-      const update = rewrite(op, table, i, types[i].type, remove)
+      const update = rewrite(op, table, i, types[i].type, remove, validateCandidates)
       for (const row of rows) {
         const value = update(row.cells[i], row)
         if (!remove.has(row)) set(row, i, value)

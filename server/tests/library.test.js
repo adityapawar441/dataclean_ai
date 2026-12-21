@@ -2,6 +2,7 @@ import { jest } from '@jest/globals'
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { inflateSync } from 'node:zlib'
 import request from 'supertest'
 import app from '../src/app.js'
 import Dataset from '../src/models/Dataset.js'
@@ -216,6 +217,33 @@ it('rejects version metadata supplied during restoration and foreign run IDs', a
   await get('/'+second+'/analysis.json?run='+run).expect(404)
   await del('/'+first).expect(200)
   await del('/'+second).expect(200)
+})
+
+it('prints an increase in duplicates in the downloaded comparison PDF', async () => {
+  const source = await upload('Name\nAda\nAda\nBen\nCal')
+  const path = '/' + source
+  for (const [revision, row] of [3, 4].entries()) {
+    await post(path + '/cleaning/apply', {
+      revision, operation: { type: 'edit', row, column: 1, value: 'Ada' },
+    }).expect(200)
+  }
+  const copy = (await post(path + '/cleaning/save', { revision: 2 }).expect(201)).body.data._id
+  const comparison = (await get(path + '/compare?after=' + copy).expect(200)).body.data
+  expect(comparison.changes.duplicateReduction).toBe(-2)
+
+  const report = (await post('/reports', { beforeId: source, datasetId: copy }).expect(201)).body.data
+  const pdf = (await get('/reports/' + report._id).expect(200)).body
+  // jsPDF writes Flate-compressed page streams with explicit byte lengths.
+  const text = Array.from(pdf.toString('latin1').matchAll(/\/Length (\d+)\s*\/Filter \/FlateDecode\s*>>\s*stream\r?\n/g),
+    match => {
+      const start = match.index + match[0].length
+      return inflateSync(pdf.subarray(start, start + Number(match[1]))).toString('latin1')
+    }).join('\n')
+  const cells = Array.from(text.matchAll(/\(([^()\r\n]*)\) Tj/g), match => match[1])
+  expect(cells.join(' | ')).toContain('Duplicates | 1 | 3 | 2 more')
+  expect(text).toContain('3 exact duplicate rows after the first match.')
+  await del('/' + copy).expect(200)
+  await del(path).expect(200)
 })
 
 it('measures changes in points and preserves negative reductions', () => {

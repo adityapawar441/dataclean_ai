@@ -40,7 +40,8 @@ async function materialize(source, state) {
   }
   const table = { names: meta.columnNames.slice(), sources: meta.columnNames.map((_, i) => i), rows, bytes: buffer.length }
   for (const step of state.steps.slice(0, state.cursor)) {
-    step.changed = transform(table, step.operation, limitBytes())
+    // Existing drafts must replay with the rules that accepted their operations.
+    step.changed = transform(table, step.operation, limitBytes(), { validateCandidates: step.validateCandidates === true })
   }
   const csv = state.cursor ? serialize(table) : buffer
   const metadata = state.cursor ? await readCsv([csv], config.csv) : meta
@@ -154,7 +155,7 @@ export async function workspace(source, action, input, filters) {
   }
   if (action === 'apply') {
     state.steps = state.steps.slice(0, state.cursor)
-    state.steps.push({ operation: input.operation, at: new Date() })
+    state.steps.push({ operation: input.operation, at: new Date(), validateCandidates: true })
     state.cursor++
     if (Buffer.byteLength(JSON.stringify(state.steps)) > 4 * 1024 ** 2) {
       throw new ApiError(413, 'History is full. Save a version to continue cleaning on that copy.')

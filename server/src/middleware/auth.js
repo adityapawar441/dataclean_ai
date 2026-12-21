@@ -12,6 +12,7 @@ export const authLimiter = rateLimit({
   skipSuccessfulRequests: true,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
+  validate: { forwardedHeader: false },
   message: { success: false, message: 'Too many attempts. Try again in 15 minutes.' },
 })
 
